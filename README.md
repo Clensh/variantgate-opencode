@@ -1,32 +1,50 @@
-# VariantGate for OpenCode
+# VariantGate for OpenCode and Kilo Code CLI
 
-Review a shell command, file change or MCP call from your phone before OpenCode runs it. This file plugin ships with its own VariantGate runner. You need Git and Node.js 20+ on macOS or Linux. Tested with OpenCode CLI 1.19.6.
+Try a phone approval before you give an agent a task. Both file plugins use the Node.js runner in this checkout. You'll need Git and Node.js 20.19+ on macOS or Linux. Tested with OpenCode CLI 1.19.6 and Kilo CLI 7.11.3.
 
-## Check the plugin without an account
+## Check a refusal offline
 
-Clone it outside the projects your agent edits. Keep the folder in place.
+Clone outside any project your agent edits. Keep the folder in place.
 
 ```sh
-git clone --depth 1 --branch v0.1.0 https://github.com/Clensh/variantgate-opencode.git
+git clone --depth 1 --branch v0.2.0 https://github.com/Clensh/variantgate-opencode.git
 cd variantgate-opencode
-node check.mjs
 ```
 
-Look for **Read passed. Shell blocked without a key. No command ran.** The check calls the plugin directly with a fictional read and shell command. It ignores saved and environment keys, works offline and prints a configuration snippet for this checkout.
+Choose one row and run its offline check. Save the JSON it prints for later.
 
-## Connect one project
+| CLI | Offline check | Project file | Plugin |
+| --- | --- | --- | --- |
+| OpenCode | `node check.mjs` | `opencode.json` | [index.mjs](index.mjs) |
+| Kilo | `node check.mjs --kilo` | `kilo.json` | [kilo.mjs](kilo.mjs) |
 
-1. Copy the printed file URL into the `plugin` array of your trusted project's local `opencode.json`. If the file doesn't exist, use the whole snippet. Preserve other plugins and permissions. Keep the machine-specific path out of Git. Use only one VariantGate plugin, including any installed by `variantgate setup opencode`.
-2. From the cloned plugin folder, run `node variantgate.mjs login --name opencode-file`. Match the browser and terminal codes before connecting. Login replaces a saved CLI key. Skip this step if already connected. For a limited test, [open an inbox](https://variantgate.com/login?from=opencode-file&utm_source=github&utm_medium=readme&utm_campaign=opencode_file) and set a short-lived key scoped to `shell.run` in OpenCode's private environment instead. Keep keys out of project files and chat.
-3. Restart OpenCode in that project with Node on its PATH. Ask it to run only `echo hello` using Bash. **Deny** the matching request in the inbox. Verify the tool result contains a VariantGate refusal. A model's final message alone tells you nothing about whether the command ran.
-4. Ask again and approve the new request without edits. Check for `hello` in the tool output. OpenCode's own permissions still apply. Each attempt sends one request with the command and project path. Use a workspace without automatic rules for this test.
+Expect **Read passed. Shell blocked without a key. No command ran.** The check calls the plugin directly. It ignores saved keys, uses no model and changes no settings. Kilo also checks that reading the board passes and posting to it stops.
 
-If the command runs without a request, stop. Check the file URL, the selected configuration and plugin loading errors. OpenCode can skip a plugin that fails to load. After loading, the plugin blocks a gated call when the runner fails or cannot get approval. The runner uses Node directly without invoking npx.
+## Answer a request yourself
+
+Use a test workspace without automatic rules. Choose [OpenCode](https://variantgate.com/login?from=opencode-file&utm_source=github&utm_medium=readme&utm_campaign=opencode_file) or [Kilo](https://variantgate.com/login?from=kilo-file&utm_source=github&utm_medium=readme&utm_campaign=kilo_file) to open the inbox. From the clone, run the two commands in your row.
+
+| CLI | Connect once | Try a decision |
+| --- | --- | --- |
+| OpenCode | `node variantgate.mjs login --name opencode-file` | `node check.mjs --inbox` |
+| Kilo | `node variantgate.mjs login --name kilo-file` | `node check.mjs --kilo --inbox` |
+
+Match the terminal and browser codes. Login replaces a saved CLI key, so skip it if already connected. Alternatively, set a short-lived agent key scoped to `shell.run` in your private environment. Keep keys out of project files and chat.
+
+Deny **echo hello** in the matching demo directory (`/demo/opencode-file` or `/demo/kilo-file`). Expect **Blocked** and exit 1. Repeat just the trial and approve unchanged within five minutes. Expect **Plugin accepted** and exit 0. Each connected trial submits one synthetic request. Neither decision executes the command. If nothing arrives, check the selected workspace, credentials and connection.
+
+## Connect one trusted project
+
+1. Merge the printed file URL into the project's `plugin` array. Use the whole snippet for a new file. Preserve existing settings and keep the machine-specific path out of Git. Avoid duplicates from CLI setup or global config.
+2. Restart your CLI with Node on its PATH. Ask it to run only `echo hello` using Bash. Deny the matching request. Check the actual tool result for a VariantGate refusal. If it runs without a request, stop and check plugin loading and the file URL. The offline check cannot verify that your CLI loaded the plugin.
+3. Ask again and approve the new request unchanged. Look for `hello` in the tool output. Your CLI's own permissions still apply.
 
 ## Limits and removal
 
-Reads, searches and several planning tools pass through. Keep [OpenCode read permissions](https://variantgate.com/articles/stop-opencode-reading-env-files?utm_source=github&utm_medium=readme&utm_campaign=opencode_file) in place. Tool arguments can contain private data. Use trusted projects and plugins only. A process with access to the agent's environment or files may also have access to its key.
+A CLI can skip a plugin that fails to load. Once loaded, the plugin blocks gated calls if the runner fails or cannot get approval. The runner uses Node without npx. Commands, paths and tool arguments sent for review can contain private data. A process with access to your environment or files may also have access to the key.
 
-Remove the file URL and restart OpenCode before moving or deleting the clone. Revoke the test key in **Agents**. If you used login, run `node variantgate.mjs logout` in the clone to remove the saved login.
+Reads, searches and some planning tools pass through. Keep [OpenCode read permissions](https://variantgate.com/articles/stop-opencode-reading-env-files?utm_source=github&utm_medium=readme&utm_campaign=opencode_file) in place. See [Kilo tool coverage](https://variantgate.com/docs/integrations/kilo-code?utm_source=github&utm_medium=readme&utm_campaign=kilo_file) for its background jobs and scheduling tools.
 
-[Plugin source](index.mjs) · [Bundled runner](variantgate.mjs) · [Report a problem](https://github.com/Clensh/variantgate-agent/issues)
+Remove the file URL and restart the CLI before moving or deleting the clone. Revoke the test key in **Agents**. If you used login, run `node variantgate.mjs logout` to remove the saved login.
+
+[Bundled runner](variantgate.mjs) · [Report a problem](https://github.com/Clensh/variantgate-agent/issues)
